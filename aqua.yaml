@@ -14,7 +14,8 @@ packages:
 - name: junegunn/fzf@v0.67.0
 - name: x-motemen/ghq@v1.8.0
 - name: k1LoW/roots@v0.4.1
-- name: aws/aws-cli@2.33.9
+- name: aws/aws-cli@2.42.7
+- name: twistedpair/google-cloud-sdk@553.0.0
 - name: jesseduffield/lazygit@v0.58.1
 - name: jesseduffield/lazydocker@v0.24.4
 - name: jesseduffield/lazynpm@v0.1.4

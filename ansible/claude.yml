@@ -27,3 +27,81 @@
   tags:
     - dotfiles
     - claude
+
+# claude-recall: 過去の Claude Code セッションの検索・再開 (https://github.com/babarot/claude-recall)
+# MCP サーバー・SessionEnd hook・/recall はプラグインが提供するため `claude mcp add` は不要。
+# 本体とプラグインは同じバージョンが前提なので、`recall update` ではなく
+# claude_recall_version を上げて `make setup-claude` で両方を更新する。
+- name: set claude-recall version
+  set_fact:
+    claude_recall_version: "1.16.1"
+  tags:
+    - claude
+    - claude-recall
+
+- name: set claude-recall paths
+  set_fact:
+    claude_recall_release_url: "https://github.com/babarot/claude-recall/releases/download/v{{ claude_recall_version }}"
+    claude_recall_dir: "{{ ansible_facts['env']['HOME'] }}/.local/share/claude-recall/{{ claude_recall_version }}"
+  tags:
+    - claude
+    - claude-recall
+
+- name: create claude-recall directories
+  file:
+    path: "{{ item }}"
+    state: directory
+    mode: "0755"
+  loop:
+    - "~/.local/bin"
+    - "~/.claude/skills"
+    - "{{ claude_recall_dir }}/plugin"
+  tags:
+    - claude
+    - claude-recall
+
+- name: download claude-recall binary
+  get_url:
+    url: "{{ claude_recall_release_url }}/claude-recall-darwin-{{ ansible_facts['architecture'] }}"
+    dest: "~/.local/bin/recall"
+    checksum: "sha256:{{ claude_recall_release_url }}/checksums.txt"
+    mode: "0755"
+  tags:
+    - claude
+    - claude-recall
+
+- name: download claude-recall plugin
+  get_url:
+    url: "{{ claude_recall_release_url }}/claude-recall-plugin.tar.gz"
+    dest: "{{ claude_recall_dir }}/claude-recall-plugin.tar.gz"
+    checksum: "sha256:{{ claude_recall_release_url }}/checksums.txt"
+    mode: "0644"
+  tags:
+    - claude
+    - claude-recall
+
+- name: extract claude-recall plugin
+  ansible.builtin.command:
+    cmd: "tar -xzf {{ claude_recall_dir }}/claude-recall-plugin.tar.gz -C {{ claude_recall_dir }}/plugin"
+    creates: "{{ claude_recall_dir }}/plugin/.claude-plugin/plugin.json"
+  tags:
+    - claude
+    - claude-recall
+
+- name: link claude-recall plugin
+  file:
+    src: "{{ claude_recall_dir }}/plugin"
+    dest: "~/.claude/skills/claude-recall"
+    state: link
+  tags:
+    - claude
+    - claude-recall
+
+# vault.db は JSONL 削除後の唯一のコピーになり得るため、作り直さず初回のみ取り込む
+- name: import existing sessions into claude-recall
+  ansible.builtin.shell: umask 077 && ~/.local/bin/recall import
+  args:
+    creates: ~/.claude/vault.db
+  tags:
+    - claude
+    - claude-recall

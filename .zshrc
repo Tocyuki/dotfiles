@@ -31,6 +31,8 @@ setopt extended_history
 setopt hist_ignore_dups
 # 同じコマンドをヒストリに残さない
 setopt hist_ignore_all_dups
+# 実行直後に履歴を保存し、他のシェルの履歴も共有する
+setopt share_history
 # スペースから始まるコマンド行はヒストリに残さない
 setopt hist_ignore_space
 # ヒストリに保存するときに余分なスペースを削除する

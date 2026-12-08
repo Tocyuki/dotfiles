@@ -186,7 +186,8 @@ fi
 # ==============================
 # Other settings
 # ==============================
-[ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
+# fzf のキーバインド(Ctrl-r 履歴検索 / Ctrl-t / Alt-c)と補完を有効化
+command -v fzf >/dev/null 2>&1 && source <(fzf --zsh)
 
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh

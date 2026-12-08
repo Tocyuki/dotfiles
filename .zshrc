@@ -31,6 +31,8 @@ setopt extended_history
 setopt hist_ignore_dups
 # 同じコマンドをヒストリに残さない
 setopt hist_ignore_all_dups
+# 実行直後に履歴を保存し、他のシェルの履歴も共有する
+setopt share_history
 # スペースから始まるコマンド行はヒストリに残さない
 setopt hist_ignore_space
 # ヒストリに保存するときに余分なスペースを削除する
@@ -186,7 +188,8 @@ fi
 # ==============================
 # Other settings
 # ==============================
-[ -f ~/.fzf.zsh ] && source ~/.fzf.zsh
+# fzf のキーバインド(Ctrl-r 履歴検索 / Ctrl-t / Alt-c)と補完を有効化
+command -v fzf >/dev/null 2>&1 && source <(fzf --zsh)
 
 # To customize prompt, run `p10k configure` or edit ~/.p10k.zsh.
 [[ ! -f ~/.p10k.zsh ]] || source ~/.p10k.zsh

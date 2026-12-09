@@ -86,6 +86,15 @@
   tags:
     - tools
 
+# 自己アップデートするため公式インストーラーで入れる (~/.local/bin/agy に入る。更新はバックグラウンドで自動)
+- name: install antigravity cli via official installer
+  ansible.builtin.shell: set -o pipefail && curl -fsSL https://antigravity.google/cli/install.sh | bash
+  args:
+    executable: /bin/bash
+    creates: ~/.local/bin/agy
+  tags:
+    - tools
+
 - name: aqua - install tools
   ansible.builtin.command: aqua i -l
   args:

@@ -16,7 +16,13 @@ async function digest(file) {
   return createHash("sha256").update(bytes).digest("hex");
 }
 
+export function screenLocked(registry) {
+  return /<key>CGSSessionScreenIsLocked<\/key>\s*<true\/>/.test(registry);
+}
+
 export async function captureScreen({ url, width = 1440, height = 960 }, cwd, signal) {
+  let hint = url ? "Check the local preview URL."
+    : "The selection was cancelled, timed out, or macOS screen recording permission is missing.";
   const dir = await mkdtemp(join(tmpdir(), "pi-screen-"));
   const path = join(dir, "screen-" + dir.slice(-6) + ".png");
   const profile = join(dir, "profile");
@@ -31,13 +37,18 @@ export async function captureScreen({ url, width = 1440, height = 960 }, cwd, si
         "--user-data-dir=" + profile, "--window-size=" + width + "," + height,
         "--virtual-time-budget=4000", "--screenshot=" + path, page.href], { signal, timeout: 45000 });
     } else {
+      const { stdout } = await exec("/usr/sbin/ioreg", ["-n", "Root", "-d1", "-a"], { signal, timeout: 10000 });
+      if (screenLocked(stdout)) {
+        hint = "The Mac screen is locked. Ask the user to unlock it, then retry.";
+        throw Error(hint);
+      }
       await exec("/usr/sbin/screencapture", ["-i", "-x", "-t", "png", path], { signal, timeout: 120000 });
     }
     captures.set(path, { cwd, hash: await digest(path) });
     return path;
   } catch (error) {
     await rm(dir, { recursive: true, force: true });
-    throw Error("No screenshot captured. Check the preview or macOS screen recording permission.", { cause: error });
+    throw Error("No screenshot captured. " + hint, { cause: error });
   } finally {
     await rm(profile, { recursive: true, force: true });
   }

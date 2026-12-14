@@ -6,7 +6,7 @@ import { once } from "node:events";
 import { appendFile, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname } from "node:path";
 import { existsSync } from "node:fs";
-import { captureScreen, clearScreens, needsScreenshot, requireScreen, touchesUI } from "../ansible/files/pi/workspace/pr-screenshots.mjs";
+import { captureScreen, clearScreens, needsScreenshot, requireScreen, screenLocked, touchesUI } from "../ansible/files/pi/workspace/pr-screenshots.mjs";
 import { confirmedWrite } from "../ansible/files/pi/workspace/writes.mjs";
 
 const cwd = process.cwd();
@@ -31,6 +31,12 @@ test("UI changes cannot proceed to confirmation without screenshots", async () =
     async () => ({ required: false })), /pr_screenshot/);
   await assert.rejects(confirmedWrite(args, undefined, ctx, never, templates, async () => { throw Error("offline"); }), /offline/);
   await assert.rejects(captureScreen({ url: "https://example.org" }, cwd), /No screenshot/);
+});
+
+test("detect a locked screen from the IO registry", () => {
+  assert.ok(screenLocked("<key>CGSSessionScreenIsLocked</key>\n\t\t\t<true/>"));
+  assert.ok(!screenLocked("<key>CGSSessionScreenIsLocked</key>\n\t\t\t<false/>"));
+  assert.ok(!screenLocked("<key>kCGSSessionOnConsoleKey</key>\n\t\t\t<true/>"));
 });
 
 test("body edits preserve uploaded screenshots", async () => {

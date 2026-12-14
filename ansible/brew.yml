@@ -18,6 +18,7 @@
     - awsdac
     - npm
     - gemini-cli
+    - llama.cpp
     - witr
     - gh
     - herdr
@@ -110,13 +111,11 @@
         - kiro-cli
         - aqua-voice
         - codex
-        - cursor
         - homerow
         - grok-bot
         - devin-desktop
         - devin-cli
         - vercel  # Vercel CLI (ネイティブ版)
-        - stablyai/orca/orca
 
   always:
     - name: remove sudo askpass helper

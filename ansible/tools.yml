@@ -26,7 +26,6 @@
     - "~/.config/git"
     - "~/.config/lazygit"
     - "~/.config/ecsta"
-    - "~/.claude"
   tags:
     - dotfiles
     - tools
@@ -42,11 +41,34 @@
     - { file: ".config/lazygit/config.yml", dest: "~/.config/lazygit/config.yml" }
     - { file: ".config/git/ignore", dest: "~/.config/git/ignore" }
     - { file: ".config/ecsta/config.json", dest: "~/.config/ecsta/config.json" }
-    - { file: ".claude/settings.json", dest: "~/.claude/settings.json" }
     - { file: ".gitconfig", dest: "~/.gitconfig" }
   tags:
     - dotfiles
     - tools
+
+- name: merge local Claude settings into a private user file
+  tags: [dotfiles, tools, claude, local-settings]
+  vars:
+    claude_home: "{{ ansible_facts['user_dir'] }}"
+    claude_override: "{{ claude_home }}/.config/dotfiles/claude.local.json"
+    claude_base: "{{ lookup('ansible.builtin.file', playbook_dir ~ '/../.claude/settings.json') | from_json }}"
+    claude_local: "{{ (lookup('ansible.builtin.file', claude_override) | from_json) if claude_override is file else {} }}"
+    claude_merged: "{{ claude_base | combine(claude_local, recursive=true) }}"
+  block:
+    - name: ensure Claude settings directory
+      ansible.builtin.file:
+        path: "{{ claude_home }}/.claude"
+        state: directory
+
+    - name: write Claude settings without following an old repository link
+      ansible.builtin.copy:
+        content: "{{ claude_merged | dict2items | rejectattr('value', 'none') | items2dict | to_nice_json(ensure_ascii=false) }}\n"
+        dest: "{{ claude_home }}/.claude/settings.json"
+        follow: false
+        mode: "0600"
+        backup: true
+      no_log: true
+      diff: false
 
 # 自己アップデートするため brew ではなく公式インストーラーで入れる (PATH は .zshrc の grok installer ブロック)
 - name: install grok cli via official installer
@@ -72,16 +94,6 @@
   args:
     executable: /bin/bash
     creates: ~/.local/bin/gwscli
-  tags:
-    - tools
-
-# 自己アップデートするため公式インストーラーで入れる (~/.local/bin に入る。更新は hermes update)
-# Ansible には TTY が無いので --non-interactive で対話ステップを飛ばす (初期設定は hermes setup)
-- name: install hermes agent via official installer
-  ansible.builtin.shell: set -o pipefail && curl -fsSL https://hermes-agent.nousresearch.com/install.sh | bash -s -- --non-interactive
-  args:
-    executable: /bin/bash
-    creates: ~/.local/bin/hermes
   tags:
     - tools
 

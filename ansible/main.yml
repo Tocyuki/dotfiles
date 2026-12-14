@@ -28,3 +28,5 @@
     - name: setup herdr
       import_tasks: herdr.yml
 
+    - name: setup Pi Agent
+      import_tasks: pi.yml

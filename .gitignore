@@ -4,3 +4,7 @@
 
 # Log files (if you are creating logs in debug mode, uncomment this)
 # *.log
+
+# Private shell credentials
+.zshrc.local
+/ansible/files/pi/automation/node_modules/

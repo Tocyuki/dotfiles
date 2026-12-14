@@ -40,6 +40,9 @@ setup-neovim: ## Setup neovim
 setup-claude: ## Setup claude
 	@ansible-playbook -i localhost, -c local ansible/main.yml --tags claude -e "ansible_python_interpreter=${PYTHON_INTERPRETER}"
 
+setup-pi: ## Install Pi Agent and its extensions
+	@ansible-playbook -i localhost, -c local ansible/main.yml --tags pi -e "ansible_python_interpreter=${PYTHON_INTERPRETER}"
+
 setup-herdr: ## Setup herdr
 	@ansible-playbook -i localhost, -c local ansible/main.yml --tags herdr -e "ansible_python_interpreter=${PYTHON_INTERPRETER}"
 

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<plist version="1.0"><dict>
+  <key>Label</key><string>local.pi.automation</string>
+  <key>ProgramArguments</key><array>
+    <string>{{ automation_node.stdout | e }}</string>
+    <string>{{ agent_dir | e }}/extensions/workspace/automation-server.mjs</string>
+  </array>
+  <key>EnvironmentVariables</key><dict>
+    <key>PATH</key><string>{{ ansible_facts['user_dir'] | e }}/.local/bin:{{ automation_node.stdout | dirname | e }}:/opt/homebrew/bin:/usr/local/bin:/usr/bin:/bin:/usr/sbin:/sbin</string>
+  </dict>
+  <key>RunAtLoad</key><true/>
+  <key>KeepAlive</key><true/>
+  <key>ThrottleInterval</key><integer>30</integer>
+  <key>Umask</key><integer>63</integer>
+</dict></plist>

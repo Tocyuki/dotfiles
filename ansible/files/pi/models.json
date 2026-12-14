@@ -1,0 +1,16 @@
+{
+  "providers": {
+    "llama-local": {
+      "baseUrl": "http://127.0.0.1:55130/v1",
+      "api": "openai-completions",
+      "apiKey": "!cat ~/.local/share/llama.cpp/api-key",
+      "models": [
+        {
+          "id": "Qwen3.8-Flash-Next-UD-IQ4_XS",
+          "contextWindow": 262144,
+          "maxTokens": 32768
+        }
+      ]
+    }
+  }
+}

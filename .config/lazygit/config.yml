@@ -1,8 +1,8 @@
 git:
   autocommit: false
-  pagers:
+  diffRenderers:
     - colorArg: always
-      pager: delta --paging=never --true-color=auto --dark --side-by-side --line-numbers --syntax-theme=zenburn --width=variable --navigate
+      command: delta --paging=never --true-color=auto --dark --side-by-side --line-numbers --syntax-theme=zenburn --width=variable --navigate
   customCommands:
     - key: C
       command: git cz

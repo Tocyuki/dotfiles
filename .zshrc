@@ -233,3 +233,7 @@ autoload -Uz compinit && compinit -C
 
 # Added by Devin
 export PATH="$HOME/.codeium/windsurf/bin:$PATH"
+
+
+# Added by Antigravity CLI installer
+export PATH="/Users/tocyuki/.local/bin:$PATH"

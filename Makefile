@@ -40,7 +40,10 @@ setup-neovim: ## Setup neovim
 setup-claude: ## Setup claude
 	@ansible-playbook -i localhost, -c local ansible/main.yml --tags claude -e "ansible_python_interpreter=${PYTHON_INTERPRETER}"
 
-setup-pi: ## Install Pi Agent and its extensions
+eval-pi-routing: ## Evaluate adaptive routing against live Jev using synthetic prompts
+	@node scripts/pi-routing-eval.mjs
+
+setup-pi: ## Install Pi Agent, model providers and status line
 	@ansible-playbook -i localhost, -c local ansible/main.yml --tags pi -e "ansible_python_interpreter=${PYTHON_INTERPRETER}"
 
 setup-herdr: ## Setup herdr

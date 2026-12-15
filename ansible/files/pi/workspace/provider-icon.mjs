@@ -2,7 +2,7 @@
 const icons = new Map([
   ["anthropic", ""], ["claude", ""], ["claude-code", ""],
   ["openai", ""], ["openai-codex", ""], ["codex", ""],
-  ["google", "✦"], ["google-gemini-cli", "✦"], ["google-antigravity", "✦"],
+  ["google", "✦"], ["google-ai-ultra", "✦"], ["google-gemini-cli", "✦"], ["google-antigravity", "✦"],
   ["google-vertex", ""], ["gemini", "✦"], ["agy", "✦"],
   ["devin", "\uf6f0"], ["qwen", "\uf6f1"], ["llama-local", ""], ["ollama", ""],
   ["github-copilot", ""], ["amazon-bedrock", ""], ["azure-openai-responses", ""],

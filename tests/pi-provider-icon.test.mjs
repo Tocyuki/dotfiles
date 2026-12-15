@@ -7,7 +7,7 @@ test("CLI icons follow the selected connection even for cross-provider models", 
   const icons = ["claude-code", "codex", "gemini-4-carbon-low", "devin-swe-2-1-low"].map(cli);
   assert.equal(new Set([...icons, providerIcon({ provider: "llama-local" })]).size, 5);
   assert.equal(cli("devin-claude-opus-4-6"), icons[3]);
-  assert.equal(cli("agy-claude-test"), icons[2]);
+  assert.equal(providerIcon({ provider: "google-ai-ultra" }), icons[2]);
   assert.equal(cli("codex-gpt-6"), icons[1]);
   assert.equal(cli("claude-opus-4-6"), icons[0]);
   assert.equal(providerIcon({ provider: "anthropic" }), icons[0]);

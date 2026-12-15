@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
-import { qwenId } from "./qwen.mjs";
+export const qwenId = "qwen-3.8-flash-next-iq4-xs";
 
 // Snapshot 2026-12-14. Compare only within a column, never substitute a different release.
 // https://artificialanalysis.ai/embed/llm-performance-leaderboard (low / medium / high, Neon xhigh)
@@ -34,13 +34,29 @@ export function textOnly(text) {
     !/https?:|ファイル|検索|調査|実装|修正|レビュー|確認して|実行|削除|送信|保存|投稿|読み込|読んで|書き込|開いて|リポジトリ|取得|添付|ツール|コミット|メール|コード|差分|マージ|デプロイ|セキュリティ|\b(?:files?|read|run|check|code|diff|repo|commit|email|url|pr|issue|git|fetch|search|audit|review|security|deploy|merge|ci|github|slack|notion|bash|tool|write|edit|send|post)\b/i.test(text);
 }
 
-export function rank(choices, tier, text, scores = {}, allowLocal = true) {
+function dimensions(tier, text, allowLocal) {
   const transform = tier === "light" && allowLocal && textOnly(text);
   const code = /実装|修正|レビュー|監査|コード|デバッグ|リファクタ|implement|refactor|debug|code|review|audit/i.test(text);
   const terminal = /マージ|デプロイ|ターミナル|シェル|\b(?:ci|merge|deploy|terminal|shell)\b/i.test(text);
   const metric = tier !== "advanced" ? "intelligence" : terminal ? "terminal" : code ? "frontier" :
     /計画|企画|資料|plan|business/i.test(text) ? "professional" : "intelligence";
   const section = transform ? "transform" : code || terminal ? "coding" : "reasoning";
+  return { transform, code, metric, section };
+}
+
+export function benchmarkDetails(id, tier, text, scores) {
+  const { metric, section } = dimensions(tier, text, true);
+  const external = published[id]?.[metric];
+  const row = scores[id];
+  return [
+    external != null && metric + "=" + external,
+    row && "local " + section + "=" + row[section] + "/4",
+    row && "local latency=" + Math.round(row.ms) + "ms",
+  ].filter(Boolean).join(", ");
+}
+
+export function rank(choices, tier, text, scores = {}, allowLocal = true) {
+  const { transform, code, metric, section } = dimensions(tier, text, allowLocal);
   const eligible = choices.filter(({id}) => id !== qwenId ||
     (transform && scores[id]?.transform === 4 && scores[id].ms <= 15000));
   const measuredFirst = (transform || (tier !== "advanced" && code)) &&

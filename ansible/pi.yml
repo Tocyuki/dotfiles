@@ -24,154 +24,62 @@
         state: directory
         mode: "0755"
 
-    - name: install interactive Pi launcher
-      ansible.builtin.copy:
-        src: pi/pi
+    - name: link the stock Pi CLI
+      ansible.builtin.file:
+        src: "{{ prefix }}/bin/pi"
         dest: "{{ home }}/.local/bin/pi"
-        mode: "0755"
+        state: link
+        force: true
+      when: not ansible_check_mode or (prefix ~ '/bin/pi') is file
 
-- name: install local media editors for Pi Agent
-  tags: [pi, tools, brew]
-  when: ansible_facts['system'] == 'Darwin'
-  community.general.homebrew:
-    name: [imagemagick, ffmpeg]
-    state: present
-    update_homebrew: false
-
-- name: install local image and video generation on Apple Silicon
-  tags: [pi, tools]
-  when:
-    - ansible_facts['system'] == 'Darwin'
-    - ansible_facts['architecture'] == 'arm64'
+- name: install Pi model providers and status line
+  tags: [pi, tools, dotfiles]
   vars:
-    media_dir: "{{ ansible_facts['user_dir'] }}/.local/share/pi-media"
-    wan_commit: 796f5b53cab69a3d48a44233ce21aae889e94a08
-    wan_archive: "{{ media_dir }}/wan-{{ wan_commit[:8] }}.tar.gz"
-    wan_dir: "{{ media_dir }}/wan-{{ wan_commit[:8] }}"
+    extensions: "{{ ansible_facts['user_dir'] }}/.pi/agent/extensions"
   block:
-    - name: create media runtime directory
+    - name: create Pi extension directories
       ansible.builtin.file:
         path: "{{ item }}"
         state: directory
         mode: "0700"
       loop:
-        - "{{ media_dir }}"
-        - "{{ wan_dir }}"
+        - "{{ extensions }}"
+        - "{{ extensions }}/workspace"
 
-    - name: create isolated Python environment
-      ansible.builtin.command:
-        argv: [uv, venv, --python, "3.13", "{{ media_dir }}/venv"]
-        creates: "{{ media_dir }}/venv/bin/python"
-
-    - name: install generation dependencies
-      ansible.builtin.command:
-        argv:
-          - uv
-          - pip
-          - install
-          - --python
-          - "{{ media_dir }}/venv/bin/python"
-          - -r
-          - "{{ playbook_dir }}/files/pi/generation/requirements.txt"
-      register: media_install
-      changed_when: "'Installed ' in media_install.stderr or 'Uninstalled ' in media_install.stderr"
-
-    - name: install media generation runner
-      ansible.builtin.copy:
-        src: pi/generation/generate.py
-        dest: "{{ media_dir }}/generate.py"
-        mode: "0600"
-
-    - name: fetch pinned Apple MLX examples
-      ansible.builtin.get_url:
-        url: "https://codeload.github.com/ml-explore/mlx-examples/tar.gz/{{ wan_commit }}"
-        dest: "{{ wan_archive }}"
-        checksum: sha256:adf60cfe71cb6bcce498b548292d4bd8f3e70c0263a18b1225411a33d7e6582e
-        mode: "0600"
-        timeout: 180
-      when: wan_archive is not file or not ansible_check_mode
-
-    - name: extract Wan text-to-video example
-      ansible.builtin.command:
-        argv: [/usr/bin/tar, -xzf, "{{ wan_archive }}", -C, "{{ wan_dir }}", --strip-components=3, "mlx-examples-{{ wan_commit }}/video/wan2.1/wan", "mlx-examples-{{ wan_commit }}/video/wan2.1/txt2video.py"]
-        creates: "{{ wan_dir }}/txt2video.py"
-
-    - name: select Wan release
-      ansible.builtin.file:
-        src: "{{ wan_dir }}"
-        dest: "{{ media_dir }}/wan"
-        state: link
-      when: not ansible_check_mode or wan_dir is directory
-
-- name: install Pi Agent extensions
-  tags: [pi, tools, dotfiles]
-  vars:
-    extensions: "{{ ansible_facts['user_dir'] }}/.pi/agent/extensions"
-  block:
-    - name: create extension directory
-      ansible.builtin.file:
-        path: "{{ extensions }}"
-        state: directory
-        mode: "0700"
-
-    - name: install CLI providers and status line
+    - name: install model providers and status line
       ansible.builtin.copy:
         src: "pi/{{ item }}"
         dest: "{{ extensions }}/{{ item }}"
         mode: "0600"
-      loop: [pi-cli.js, pi-status.js]
-
-    - name: install memory, scheduling and workspace integrations
-      ansible.builtin.copy:
-        src: pi/workspace/
-        dest: "{{ extensions }}/workspace/"
-        mode: "0600"
-        directory_mode: "0700"
-      register: pi_workspace
-
-- name: install pi-autoresearch for Pi Agent
-  tags: [pi, tools]
-  vars:
-    agent_dir: "{{ ansible_facts['user_dir'] }}/.pi/agent"
-    plugin_dir: "{{ ansible_facts['user_dir'] }}/.local/share/pi-autoresearch"
-    package_dir: "{{ plugin_dir }}/node_modules/pi-autoresearch"
-  block:
-    - name: install locked plugin manifest
-      ansible.builtin.copy:
-        src: pi/autoresearch/
-        dest: "{{ plugin_dir }}/"
-        mode: "0600"
-        directory_mode: "0700"
-      register: plugin_manifest
-
-    - name: check installed plugin
-      ansible.builtin.stat:
-        path: "{{ package_dir }}/extensions/pi-autoresearch/index.ts"
-      register: installed_plugin
-
-    - name: install locked dependencies without package scripts
-      ansible.builtin.command:
-        argv: [npm, ci, --legacy-peer-deps, --ignore-scripts, --no-audit, --no-fund]
-        chdir: "{{ plugin_dir }}"
-      when: plugin_manifest.changed or not installed_plugin.stat.exists
-
-    - name: ensure Pi skills directory
-      ansible.builtin.file:
-        path: "{{ agent_dir }}/skills"
-        state: directory
-        mode: "0700"
-
-    - name: expose pi-autoresearch extension and skills
-      ansible.builtin.file:
-        src: "{{ package_dir }}/{{ item }}"
-        dest: "{{ agent_dir }}/{{ item }}"
-        state: link
       loop:
-        - extensions/pi-autoresearch
-        - skills/autoresearch-create
-        - skills/autoresearch-hooks
-        - skills/autoresearch-finalize
-      when: not ansible_check_mode or installed_plugin.stat.exists
+        - workspace/provider-icon.mjs
+        - workspace/native-tools.mjs
+        - workspace/benchmarks.js
+        - workspace/redact.mjs
+        # Pi reloads .js dependencies but caches native .mjs imports across /reload.
+        - workspace/jev.js
+        - workspace/routing.js
+        - workspace/local-provider.js
+        - pi-cli.js
+        - pi-adaptive.js
+        - pi-status.js
+
+- name: install Devin and Qwen logos for terminal status lines
+  tags: [pi, dotfiles, tools, fonts]
+  when: ansible_facts['system'] == 'Darwin'
+  vars:
+    font_dir: "{{ ansible_facts['user_dir'] }}/Library/Fonts"
+  block:
+    - name: ensure the user font directory exists
+      ansible.builtin.file:
+        path: "{{ font_dir }}"
+        state: directory
+
+    - name: install Pi provider font
+      ansible.builtin.copy:
+        src: pi/icons/PiProviderLogos.ttf
+        dest: "{{ font_dir }}/PiProviderLogos.ttf"
+        mode: "0644"
 
 - name: configure local Qwen for Pi Agent
   tags: [pi]
@@ -255,14 +163,6 @@
             timeout: 30
           when: not ansible_check_mode
 
-- name: install Devin and Qwen logos for terminal status lines
-  tags: [pi, dotfiles, tools, fonts]
-  when: ansible_facts['system'] == 'Darwin'
-  ansible.builtin.copy:
-    src: pi/icons/PiProviderLogos.ttf
-    dest: "{{ ansible_facts['user_dir'] }}/Library/Fonts/PiProviderLogos.ttf"
-    mode: "0644"
-
 - name: configure Pi Agent and preserve local settings
   tags: [pi, tools, dotfiles]
   vars:
@@ -274,6 +174,7 @@
       defaultProvider: local-cli
       defaultModel: adaptive
       defaultThinkingLevel: medium
+      defaultTools: ["+grep", "+find", "+ls"]
     updated: "{{ defaults | combine(existing, recursive=true) | combine({'retry': {'enabled': false}}, recursive=true) }}"
     models_path: "{{ agent }}/models.json"
     models: "{{ (lookup('ansible.builtin.file', models_path) | from_json) if models_path is file else {} }}"
@@ -298,93 +199,3 @@
         - models != merged
       no_log: true
       diff: false
-
-    - name: protect local service credentials and notes
-      ansible.builtin.file:
-        path: "{{ agent }}/{{ item }}"
-        state: directory
-        mode: "0700"
-      loop: [private, memory, sessions]
-
-- name: configure Pi automation
-  tags: [pi]
-  when: ansible_facts['system'] == 'Darwin'
-  vars:
-    agent_dir: "{{ ansible_facts['user_dir'] }}/.pi/agent"
-    automation_dir: "{{ agent_dir }}/automation"
-    automation_domain: "gui/{{ ansible_facts['user_uid'] }}"
-    automation_plist: "{{ ansible_facts['user_dir'] }}/Library/LaunchAgents/local.pi.automation.plist"
-  block:
-    - name: ensure private automation directory
-      ansible.builtin.file:
-        path: "{{ automation_dir }}"
-        state: directory
-        mode: "0700"
-
-    - name: install automation config and locked dependency manifest
-      ansible.builtin.copy:
-        src: "pi/automation/{{ item }}"
-        dest: "{{ automation_dir }}/{{ item }}"
-        mode: "0600"
-      loop: [package.json, package-lock.json, config.json]
-      register: automation_files
-
-    - name: install locked cron scheduler
-      ansible.builtin.command:
-        argv: [npm, ci, --ignore-scripts, --no-audit, --no-fund]
-        chdir: "{{ automation_dir }}"
-      when: automation_files.results[0].changed or automation_files.results[1].changed or (automation_dir ~ '/node_modules/croner/package.json') is not file
-      register: automation_npm
-
-    - name: locate node for launchd
-      ansible.builtin.command: /usr/bin/which node
-      register: automation_node
-      changed_when: false
-      check_mode: false
-
-    - name: validate installed events before restarting
-      ansible.builtin.command:
-        argv: [node, "{{ agent_dir }}/extensions/workspace/automation-server.mjs", --check]
-      changed_when: false
-      when: not ansible_check_mode
-
-    - name: ensure automation LaunchAgents directory
-      ansible.builtin.file:
-        path: "{{ ansible_facts['user_dir'] }}/Library/LaunchAgents"
-        state: directory
-
-    - name: install automation launch agent
-      ansible.builtin.template:
-        src: pi-automation.plist.j2
-        dest: "{{ automation_plist }}"
-        mode: "0600"
-        validate: /usr/bin/plutil -lint %s
-      register: automation_agent
-
-    - name: check automation launch agent
-      ansible.builtin.command: launchctl print {{ automation_domain }}/local.pi.automation
-      register: automation_status
-      changed_when: false
-      failed_when: false
-      check_mode: false
-
-    - name: unload changed automation launch agent
-      ansible.builtin.command: launchctl bootout {{ automation_domain }}/local.pi.automation
-      when: automation_status.rc == 0 and (automation_agent.changed or pi_workspace.changed or automation_files.changed or automation_npm.changed)
-      register: automation_unload
-
-    - name: start automation service
-      ansible.builtin.command:
-        argv: [launchctl, bootstrap, "{{ automation_domain }}", "{{ automation_plist }}"]
-      when: automation_status.rc != 0 or automation_unload.changed
-
-    - name: verify automation control socket
-      ansible.builtin.command:
-        argv: [node, --input-type=module, -e, "import {automation} from './automation.mjs'; await automation('list')"]
-        chdir: "{{ agent_dir }}/extensions/workspace"
-      register: automation_ready
-      changed_when: false
-      until: automation_ready.rc == 0
-      retries: 10
-      delay: 1
-      when: not ansible_check_mode

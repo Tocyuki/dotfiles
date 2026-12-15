@@ -69,9 +69,10 @@ export default function (pi) {
     ctx.ui.setWidget("dotfiles-status", () => ({
       invalidate() { stats = undefined; },
       render(width) {
-        const route = data?.getExtensionStatuses().get("dotfiles-route")?.split(" ").at(-1);
-        const model = ctx.model?.id === "adaptive" && route
-          ? { provider: "local-cli", id: route, name: route } : ctx.model;
+        const [provider, id] = data?.getExtensionStatuses().get("dotfiles-route")?.split("/") ?? [];
+        const adaptive = ctx.model?.provider === "local-cli" && ctx.model.id === "adaptive";
+        const model = adaptive && id
+          ? { provider, id, name: id } : ctx.model;
         const key = [ctx.sessionManager.getLeafId(), model?.provider, model?.id].join("/");
         if (!stats || leaf !== key) {
           stats = usage(ctx);
@@ -82,11 +83,15 @@ export default function (pi) {
         const pct = stats.percent == null ? "?" : stats.percent.toFixed(1) + "%";
         const price = stats.unpriced || model?.provider === "local-cli" ? "$—" : "$" + stats.cost.toFixed(2);
         const icon = providerIcon(model) + " ";
-        const label = clean(model?.name || model?.id || "No model");
+        const label = adaptive ? (id ? "Adaptive (" + clean(id) + ")" : "Adaptive")
+          : clean(model?.name || model?.id || "No model");
+        const modelLabel = limit => adaptive && id && limit > 12
+          ? "Adaptive (" + truncateToWidth(clean(id), limit - 11, "…") + ")"
+          : truncateToWidth(label, limit, "…");
         const path = clean(basename(ctx.cwd) || "/");
         const git = branch && clean(branch);
         const line = (limit, pathLimit, compact) => [
-          color("239;157;185", icon + truncateToWidth(label, limit, "…")),
+          color("239;157;185", icon + modelLabel(limit)),
           color("194;167;242", (compact ? "" : "think:") + level),
           color("82;200;189", " " + truncateToWidth(path, pathLimit, "…")),
           git && color("239;193;112", " " + truncateToWidth(git, Math.min(limit, 28), "…") + changes),
@@ -95,7 +100,7 @@ export default function (pi) {
           !compact && color("185;193;205", " →" + count(stats.cache)),
           price,
         ].filter(Boolean).join(separator);
-        for (const args of [[40, 28], [32, 12], [22, 10], [16, 8], [22, 8, true], [14, 8, true], [8, 6, true]]) {
+        for (const args of [[48, 28], [40, 12], [32, 10], [40, 8, true], [32, 8, true], [22, 8, true], [14, 8, true], [8, 6, true]]) {
           const row = line(...args);
           if (visibleWidth(row) <= width) return [row];
         }

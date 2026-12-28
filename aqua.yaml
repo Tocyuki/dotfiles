@@ -39,7 +39,7 @@ packages:
 - name: exercism/cli@v3.5.8
 - name: Azure/azure-dev@azure-dev-cli_1.23.2
 - name: derailed/k9s@v0.50.18
-- name: kubernetes/minikube@v1.37.0
+- name: k3d-io/k3d@v5.9.0
 - name: denoland/deno@v2.6.6
 - name: yarnpkg/yarn@v1.22.22
 - name: BurntSushi/ripgrep@15.1.0

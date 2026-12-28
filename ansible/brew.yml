@@ -102,7 +102,7 @@
         - discord
         - android-studio
         - claude
-        - docker-desktop
+        - rancher  # Rancher Desktop (docker-desktop とは conflicts_with のため共存不可)
         - zoom
         - raycast
         - microsoft-office

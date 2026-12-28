@@ -219,11 +219,8 @@ export ANDROID_SDK_ROOT="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Library/Andro
 export ANDROID_HOME="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
 export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$ANDROID_HOME/cmdline-tools/latest/bin:$PATH"
 
-# The following lines have been added by Docker Desktop to enable Docker CLI completions.
-fpath=(/Users/tocyuki/.docker/completions $fpath)
-autoload -Uz compinit
-compinit
-# End of Docker CLI completions
+# Rancher Desktop (docker / nerdctl / helm など)。kubectl は aqua 管理版を優先するため末尾に追加
+export PATH="$PATH:$HOME/.rd/bin"
 
 # >>> grok installer >>>
 export PATH="$HOME/.grok/bin:$PATH"
